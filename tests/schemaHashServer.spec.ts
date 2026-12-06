@@ -144,6 +144,37 @@ describe('SCHEMA_HASH against the server', () => {
         expect(reply.data![0].n).toMatchObject({ labels: ['Person'], properties: { name: 'Bob' } });
     });
 
+    it('caches a graph another client recreated with a prefix of its names', async () => {
+        const name = graphName('prefix');
+        const graph = select(db, name);
+        await graph.query("CREATE (:Person {name: 'a', age: 1})");
+        await graph.query('MATCH (n) RETURN n');           // caches [Person] / [name, age]
+
+        const theirs = select(other, name);
+        await theirs.delete();
+        await theirs.query("CREATE (:Person {name: 'b'})"); // [Person] / [name]: a prefix of the old names
+
+        const { fetches, replies } = spy();
+        for (let i = 0; i < 3; i++) {
+            const read = await graph.roQuery<Row>('MATCH (n) RETURN n');
+            expect(read.data![0].n).toMatchObject({ labels: ['Person'], properties: { name: 'b' } });
+        }
+
+        const [first, second, third] = await replies();
+        if (SCHEMA_HASH) {
+            expect(fetches()).toBe(0);
+            expect(first.schema!.names).toBeDefined();          // the old hash was stale: names sent once
+            expect(second.schema).toEqual({ hash: first.schema!.hash }); // then the hash alone
+            expect(third.schema).toEqual({ hash: first.schema!.hash });
+        } else {
+            // No hashes: the old version is rejected, so the names are fetched
+            // once, and the reads after it use the new version
+            expect(first.schema).toBeUndefined();
+            expect(third.schema).toBeUndefined();
+            expect(fetches()).toBeGreaterThan(0);
+        }
+    });
+
     it('decodes names a write adds on the first try, then reads by hash alone', async () => {
         const graph = select(db, graphName('write'));
         await graph.query("CREATE (:A {a: 1})");
