@@ -54,13 +54,14 @@ describe('SCHEMA_HASH against the server', () => {
     function spy() {
         const roQuery = jest.spyOn(Single.prototype, 'roQuery');
         const query = jest.spyOn(Single.prototype, 'query');
-        const fetches = () =>
-            roQuery.mock.calls.filter(([, q]) => METADATA_QUERIES.includes(String(q))).length;
+        const isMetadata = ([, q]: Parameters<Single['roQuery']>) => METADATA_QUERIES.includes(String(q));
+        const fetches = () => roQuery.mock.calls.filter(isMetadata).length;
+        const readVersions = () => roQuery.mock.calls.filter((call) => !isMetadata(call)).map((call) => call[4]);
         // Queries first, then reads, leaving out metadata fetches and the
         // queries a stale version rejected
         const replies = async () => {
             const settled = await Promise.allSettled(
-                [...query.mock.results, ...roQuery.mock.results].map(
+                [...query.mock.results, ...roQuery.mock.results.filter((_, i) => !isMetadata(roQuery.mock.calls[i]))].map(
                     (result) => result.value as Promise<QueryReply>
                 )
             );
@@ -68,7 +69,7 @@ describe('SCHEMA_HASH against the server', () => {
                 result.status === 'fulfilled' && result.value.headers ? [result.value] : []
             );
         };
-        return { fetches, replies };
+        return { fetches, replies, readVersions };
     }
 
     /**
@@ -142,6 +143,42 @@ describe('SCHEMA_HASH against the server', () => {
 
         const reply = await graph.query<Row>('MATCH (n) RETURN n');
         expect(reply.data![0].n).toMatchObject({ labels: ['Person'], properties: { name: 'Bob' } });
+    });
+
+    it('caches a graph another client recreated with a prefix of its names', async () => {
+        const name = graphName('prefix');
+        const graph = select(db, name);
+        await graph.query("CREATE (:Person {name: 'a', age: 1})");
+        await graph.query('MATCH (n) RETURN n');           // caches [Person] / [name, age]
+
+        const theirs = select(other, name);
+        await theirs.delete();
+        await theirs.query("CREATE (:Person {name: 'b'})"); // [Person] / [name]: a prefix of the old names
+
+        const { fetches, replies, readVersions } = spy();
+        for (let i = 0; i < 3; i++) {
+            const read = await graph.roQuery<Row>('MATCH (n) RETURN n');
+            expect(read.data![0].n).toMatchObject({ labels: ['Person'], properties: { name: 'b' } });
+        }
+
+        const reads = await replies();
+        expect(reads).toHaveLength(3);
+        const [first, second, third] = reads;
+        if (SCHEMA_HASH) {
+            expect(fetches()).toBe(0);
+            expect(first.schema!.names).toBeDefined();          // the old hash was stale: names sent once
+            expect(second.schema).toEqual({ hash: first.schema!.hash }); // then the hash alone
+            expect(third.schema).toEqual({ hash: first.schema!.hash });
+        } else {
+            // No hashes: the old version is rejected, so the names are fetched
+            // once, and the reads after it use the new version
+            expect(reads.map((reply) => reply.schema)).toEqual([undefined, undefined, undefined]);
+            expect(fetches()).toBe(METADATA_QUERIES.length);
+            const versions = readVersions();
+            const [stale, refreshed] = versions;
+            expect(refreshed).not.toBe(stale);
+            expect(versions).toEqual([expect.any(Number), expect.any(Number), refreshed, refreshed]);
+        }
     });
 
     it('decodes names a write adds on the first try, then reads by hash alone', async () => {
