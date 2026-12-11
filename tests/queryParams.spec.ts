@@ -262,8 +262,13 @@ describe('Query Parameters', () => {
         .toThrow(new TypeError(unsupportedMessage('object with a custom prototype')));
     });
 
+    it('should reject a undefined with a TypeError', () => {
+      expect(() => toCypher({ x: undefined })).toThrow(new TypeError(
+        "Query parameter 'x' is undefined. QueryParam accepts: null, string, number, bigint, boolean, object, or array."
+      ));
+    });
+
     it.each([
-      ['undefined', undefined],
       ['function', () => 1],
       ['symbol', Symbol('s')],
     ])('should reject a %s with a TypeError', (type, value) => {
