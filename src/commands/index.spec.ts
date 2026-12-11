@@ -257,14 +257,32 @@ describe('pushQueryArguments', () => {
       }, TypeError);
     });
 
-    it('should throw TypeError for undefined in params', () => {
+    it('should throw TypeError for undefined in params with the parameter name', () => {
       assert.throws(() => {
         pushQueryArguments(['GRAPH.QUERY'], 'graph', 'query', {
           params: {
             invalidType: undefined as any
           }
         });
-      }, TypeError);
+      }, {
+        name: 'TypeError',
+        message: "Query parameter 'invalidType' is undefined. QueryParam accepts: null, string, number, bigint, boolean, object, or array."
+      });
+    });
+
+    it('should name the correct key when one of several params is undefined', () => {
+      assert.throws(() => {
+        pushQueryArguments(['GRAPH.QUERY'], 'graph', 'query', {
+          params: {
+            name: 'Alice',
+            age: undefined as any,
+            active: true
+          }
+        });
+      }, {
+        name: 'TypeError',
+        message: "Query parameter 'age' is undefined. QueryParam accepts: null, string, number, bigint, boolean, object, or array."
+      });
     });
   });
 });
