@@ -15,8 +15,10 @@ import type {
   GraphEntityRawProperties,
   GraphMetadata,
   GraphMap,
+  GraphMapRawValue,
   GraphNode,
   GraphNodeRawValue,
+  GraphPathRawValue,
   GraphRawValue,
   GraphReply,
   GraphValue,
@@ -828,20 +830,22 @@ export default class Graph {
 
   // With exact integers every integer in a reply, type codes and ids
   // included, arrives as a string of its digits; Number() undoes that and
-  // leaves a number unchanged.
+  // leaves a number unchanged. Convert the type code once here instead of
+  // recursing with a new tuple, which allocates once per value in the reply.
   #parseValue(
-    [valueType, value]: GraphRawValue,
+    [rawType, value]: GraphRawValue,
     ctx: ParseContext
   ): GraphValue {
-    if (typeof valueType === "string") {
-      return this.#parseValue([Number(valueType), value] as GraphRawValue, ctx);
-    }
+    const valueType =
+      typeof rawType === "string"
+        ? (Number(rawType) as GraphValueTypes)
+        : rawType;
     switch (valueType) {
       case GraphValueTypes.NULL:
         return null;
 
       case GraphValueTypes.STRING:
-        return value;
+        return value as string;
 
       case GraphValueTypes.INTEGER:
         // Digits only arrive as a string when integers are read exactly,
@@ -853,28 +857,33 @@ export default class Graph {
         return value === "true";
 
       case GraphValueTypes.DOUBLE:
-        return parseFloat(value);
+        return parseFloat(value as string);
 
       case GraphValueTypes.ARRAY:
-        return value.map((x) => this.#parseValue(x, ctx));
+        return (value as GraphRawValue[]).map((x) =>
+          this.#parseValue(x, ctx)
+        );
 
       case GraphValueTypes.EDGE:
-        return this.#parseEdge(value, ctx);
+        return this.#parseEdge(value as GraphEdgeRawValue[1], ctx);
 
       case GraphValueTypes.NODE:
-        return this.#parseNode(value, ctx);
+        return this.#parseNode(value as GraphNodeRawValue[1], ctx);
 
-      case GraphValueTypes.PATH:
+      case GraphValueTypes.PATH: {
+        const path = value as GraphPathRawValue[1];
         return {
-          nodes: value[0][1].map(([, node]) => this.#parseNode(node, ctx)),
-          edges: value[1][1].map(([, edge]) => this.#parseEdge(edge, ctx)),
+          nodes: path[0][1].map(([, node]) => this.#parseNode(node, ctx)),
+          edges: path[1][1].map(([, edge]) => this.#parseEdge(edge, ctx)),
         };
+      }
 
       case GraphValueTypes.MAP: {
         const map: GraphMap = {};
-        for (let i = 0; i < value.length; i++) {
-          map[value[i++] as string] = this.#parseValue(
-            value[i] as GraphRawValue,
+        const entries = value as GraphMapRawValue[1];
+        for (let i = 0; i < entries.length; i++) {
+          map[entries[i++] as string] = this.#parseValue(
+            entries[i] as GraphRawValue,
             ctx
           );
         }
@@ -882,14 +891,16 @@ export default class Graph {
         return map;
       }
 
-      case GraphValueTypes.POINT:
+      case GraphValueTypes.POINT: {
+        const point = value as [latitude: string, longitude: string];
         return {
-          latitude: parseFloat(value[0]),
-          longitude: parseFloat(value[1]),
+          latitude: parseFloat(point[0]),
+          longitude: parseFloat(point[1]),
         };
+      }
 
       case GraphValueTypes.VECTORF32:
-        return value.map((x) => Number(x));
+        return (value as number[]).map((x) => Number(x));
 
       case GraphValueTypes.DATETIME:
         return Temporal.Instant.fromEpochMilliseconds(Number(value) * 1000)
