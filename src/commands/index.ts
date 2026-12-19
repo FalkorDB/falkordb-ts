@@ -131,6 +131,12 @@ function pushTimeout(args: Array<RedisArgument>, timeout: number): void {
 function queryParamsToString(params: QueryParams): string {
     const parts: string[] = [];
     for (const [key, value] of Object.entries(params)) {
+        if (value === undefined) {
+            throw new TypeError(
+                `Query parameter '${key}' is undefined. ` +
+                'QueryParam accepts: null, string, number, bigint, boolean, object, or array.'
+            );
+        }
         parts.push(`${escapeIdentifier(key, 'parameter name')}=${queryParamToString(value)}`);
     }
     return parts.join(' ');
