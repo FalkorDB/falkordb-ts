@@ -12,69 +12,76 @@ import type {
   UdfListReply,
 } from "../types";
 
+function notConnected(method: string): Error {
+  return new Error(
+    `NullClient.${method}() called on a client that is not connected. ` +
+    'Create a connected client with FalkorDB.connect() first.'
+  );
+}
+
 /**
  * The `NullClient` class is a placeholder implementation of the `Client` interface.
- * 
+ *
  * This class is designed to be used in scenarios where a client is required, but no actual
- * implementation is available. All methods in this class throw a "Method not implemented."
- * error, indicating that the functionality has not been provided.
- * 
+ * implementation is available. All methods in this class throw an error indicating that the
+ * client is not connected, guiding the user to call FalkorDB.connect() first.
+ *
  * The `NullClient` can serve as a base class or a stub for future implementations, or as a
  * fallback in cases where a functional client is not needed or cannot be instantiated.
- * 
+ *
  */
 export class NullClient implements Client {
 
   getConnection(): Promise<SingleGraphConnection> {
-      throw new Error("Method not implemented.");
+      throw notConnected('getConnection');
   }
   init(_falkordb: FalkorDB): Promise<void> {
-      throw new Error("Method not implemented.");
+      throw notConnected('init');
   }
   list(): Promise<Array<string>> {
-      throw new Error("Method not implemented.");
+      throw notConnected('list');
   }
   stubs(): Promise<Array<string>> {
-      throw new Error("Method not implemented.");
+      throw notConnected('stubs');
   }
   configGet(_configKey: string): Promise<(string | number)[] | (string | number)[][]> {
-      throw new Error("Method not implemented.");
+      throw notConnected('configGet');
   }
   configSet(_configKey: string, _value: number | string): Promise<void> {
-      throw new Error("Method not implemented.");
+      throw notConnected('configSet');
   }
   info(_section?: string): Promise<(string | string[])[]> {
-      throw new Error("Method not implemented.");
+      throw notConnected('info');
   }
   query<_T>(_graph: string, _query: RedisArgument, _options?: QueryOptions): Promise<any> {
-      throw new Error("Method not implemented.");
+      throw notConnected('query');
   }
   profile<_T>(_graph: string, _query: RedisArgument, _options?: PlanOptions): Promise<any> {
-      throw new Error("Method not implemented.");
+      throw notConnected('profile');
   }
   roQuery<_T>(_graph: string, _query: RedisArgument, _options?: QueryOptions): Promise<any> {
-      throw new Error("Method not implemented.");
+      throw notConnected('roQuery');
   }
   copy<_T>(_srcGraph: string, _destGraph: string): Promise<any> {
-      throw new Error("Method not implemented.");
+      throw notConnected('copy');
   }
   delete(_graph: string): Promise<void> {
-      throw new Error("Method not implemented.");
+      throw notConnected('delete');
   }
   explain(_graph: string, _query: string, _options?: PlanOptions): Promise<any> {
-      throw new Error("Method not implemented.");
+      throw notConnected('explain');
   }
   slowLog(_graph: string): Promise<SlowLogReply> {
-    throw new Error("Method not implemented.");
+    throw notConnected('slowLog');
   }
   slowLogReset(_graph: string): Promise<void> {
-    throw new Error("Method not implemented.");
+    throw notConnected('slowLogReset');
   }
   memoryUsage(
     _graph: string,
     _options?: MemoryUsageOptions
   ): Promise<MemoryUsageReply> {
-    throw new Error("Method not implemented.");
+    throw notConnected('memoryUsage');
   }
   constraintCreate(
     _graph: string,
@@ -83,7 +90,7 @@ export class NullClient implements Client {
     _label: string,
     ..._properties: string[]
   ): Promise<void> {
-    throw new Error("Method not implemented.");
+    throw notConnected('constraintCreate');
   }
   constraintDrop(
     _graph: string,
@@ -92,24 +99,24 @@ export class NullClient implements Client {
     _label: string,
     ..._properties: string[]
   ): Promise<void> {
-    throw new Error("Method not implemented.");
+    throw notConnected('constraintDrop');
   }
   udfLoad(_name: string, _script: string | Function, _replace?: boolean): Promise<string> {
-    throw new Error("Method not implemented.");
+    throw notConnected('udfLoad');
   }
   udfList(_lib?: string, _withCode?: boolean): Promise<UdfListReply> {
-    throw new Error("Method not implemented.");
+    throw notConnected('udfList');
   }
   udfFlush(): Promise<string> {
-    throw new Error("Method not implemented.");
+    throw notConnected('udfFlush');
   }
   udfDelete(_lib: string): Promise<string> {
-    throw new Error("Method not implemented.");
+    throw notConnected('udfDelete');
   }
   quit(): Promise<void> {
-    throw new Error("Method not implemented.");
+    throw notConnected('quit');
   }
   disconnect(): Promise<void> {
-    throw new Error("Method not implemented.");
+    throw notConnected('disconnect');
   }
 }
