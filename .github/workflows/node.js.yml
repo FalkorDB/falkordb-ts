@@ -178,6 +178,7 @@ jobs:
       uses: hoverkraft-tech/compose-action@a4b672ca720989a20a43ebbca654fda8a6aed0c7 # v3.2.4
       with:
         compose-file: ./docker/standalone-compose.yml
+        up-flags: --wait --wait-timeout 60
     - name: Test if FalkorDB standalone instance is running
       run: |
         docker ps -a
