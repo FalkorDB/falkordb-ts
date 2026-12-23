@@ -545,6 +545,7 @@ export default class Graph {
   /**
    * Creates a unique constraint on nodes, together with the range index it
    * requires on each property. Enforced asynchronously, see `constraintCreate`.
+   * @deprecated Use `constraintCreate(ConstraintType.UNIQUE, EntityType.NODE, label, ...properties)` instead.
    */
   async createNodeUniqueConstraint(label: string, ...properties: string[]) {
     return this.constraintCreate(
@@ -559,6 +560,7 @@ export default class Graph {
    * Creates a unique constraint on relationships, together with the range
    * index it requires on each property. Enforced asynchronously, see
    * `constraintCreate`.
+   * @deprecated Use `constraintCreate(ConstraintType.UNIQUE, EntityType.RELATIONSHIP, relation, ...properties)` instead.
    */
   async createEdgeUniqueConstraint(relation: string, ...properties: string[]) {
     return this.constraintCreate(
@@ -572,6 +574,7 @@ export default class Graph {
   /**
    * Creates a mandatory constraint on nodes. Enforced asynchronously, see
    * `constraintCreate`.
+   * @deprecated Use `constraintCreate(ConstraintType.MANDATORY, EntityType.NODE, label, ...properties)` instead.
    */
   async createNodeMandatoryConstraint(label: string, ...properties: string[]) {
     return this.constraintCreate(
@@ -585,6 +588,7 @@ export default class Graph {
   /**
    * Creates a mandatory constraint on relationships. Enforced asynchronously,
    * see `constraintCreate`.
+   * @deprecated Use `constraintCreate(ConstraintType.MANDATORY, EntityType.RELATIONSHIP, relation, ...properties)` instead.
    */
   async createEdgeMandatoryConstraint(
     relation: string,
@@ -598,7 +602,10 @@ export default class Graph {
     );
   }
 
-  /** Drops a unique constraint on nodes; its supporting range index is kept */
+  /**
+   * Drops a unique constraint on nodes; its supporting range index is kept.
+   * @deprecated Use `constraintDrop(ConstraintType.UNIQUE, EntityType.NODE, label, ...properties)` instead.
+   */
   async dropNodeUniqueConstraint(label: string, ...properties: string[]) {
     return this.constraintDrop(
       ConstraintType.UNIQUE,
@@ -608,7 +615,10 @@ export default class Graph {
     );
   }
 
-  /** Drops a unique constraint on relationships; its supporting range index is kept */
+  /**
+   * Drops a unique constraint on relationships; its supporting range index is kept.
+   * @deprecated Use `constraintDrop(ConstraintType.UNIQUE, EntityType.RELATIONSHIP, relation, ...properties)` instead.
+   */
   async dropEdgeUniqueConstraint(relation: string, ...properties: string[]) {
     return this.constraintDrop(
       ConstraintType.UNIQUE,
@@ -618,6 +628,7 @@ export default class Graph {
     );
   }
 
+  /** @deprecated Use `constraintDrop(ConstraintType.MANDATORY, EntityType.NODE, label, ...properties)` instead. */
   async dropNodeMandatoryConstraint(label: string, ...properties: string[]) {
     return this.constraintDrop(
       ConstraintType.MANDATORY,
@@ -627,6 +638,7 @@ export default class Graph {
     );
   }
 
+  /** @deprecated Use `constraintDrop(ConstraintType.MANDATORY, EntityType.RELATIONSHIP, relation, ...properties)` instead. */
   async dropEdgeMandatoryConstraint(relation: string, ...properties: string[]) {
     return this.constraintDrop(
       ConstraintType.MANDATORY,
@@ -1037,6 +1049,7 @@ export default class Graph {
     return this.query<never>(query);
   }
 
+  /** @deprecated Use `createTypedIndex("RANGE", "NODE", label, properties)` instead. */
   async createNodeRangeIndex(
     label: string,
     ...properties: string[]
@@ -1044,6 +1057,7 @@ export default class Graph {
     return this.createTypedIndex("RANGE", "NODE", label, properties);
   }
 
+  /** @deprecated Use `createTypedIndex("FULLTEXT", "NODE", label, properties)` instead. */
   async createNodeFulltextIndex(
     label: string,
     ...properties: string[]
@@ -1054,6 +1068,7 @@ export default class Graph {
   /**
    * Creates a vector index, e.g.
    * `createNodeVectorIndex(label, { dimension: 768, similarityFunction: 'cosine' }, 'embedding')`.
+   * @deprecated Use `createTypedIndex("VECTOR", "NODE", label, properties, options)` instead.
    */
   async createNodeVectorIndex(
     label: string,
@@ -1069,6 +1084,7 @@ export default class Graph {
     );
   }
 
+  /** @deprecated Use `createTypedIndex("RANGE", "EDGE", label, properties)` instead. */
   async createEdgeRangeIndex(
     label: string,
     ...properties: string[]
@@ -1076,6 +1092,7 @@ export default class Graph {
     return this.createTypedIndex("RANGE", "EDGE", label, properties);
   }
 
+  /** @deprecated Use `createTypedIndex("FULLTEXT", "EDGE", label, properties)` instead. */
   async createEdgeFulltextIndex(
     label: string,
     ...properties: string[]
@@ -1086,6 +1103,7 @@ export default class Graph {
   /**
    * Creates a vector index, e.g.
    * `createEdgeVectorIndex(label, { dimension: 768, similarityFunction: 'cosine' }, 'embedding')`.
+   * @deprecated Use `createTypedIndex("VECTOR", "EDGE", label, properties, options)` instead.
    */
   async createEdgeVectorIndex(
     label: string,
@@ -1120,6 +1138,7 @@ export default class Graph {
     return this.query<never>(query);
   }
 
+  /** @deprecated Use `dropTypedIndex("RANGE", "NODE", label, attribute)` instead. */
   async dropNodeRangeIndex(
     label: string,
     attribute: string
@@ -1127,6 +1146,7 @@ export default class Graph {
     return this.dropTypedIndex("RANGE", "NODE", label, attribute);
   }
 
+  /** @deprecated Use `dropTypedIndex("FULLTEXT", "NODE", label, attribute)` instead. */
   async dropNodeFulltextIndex(
     label: string,
     attribute: string
@@ -1134,6 +1154,7 @@ export default class Graph {
     return this.dropTypedIndex("FULLTEXT", "NODE", label, attribute);
   }
 
+  /** @deprecated Use `dropTypedIndex("VECTOR", "NODE", label, attribute)` instead. */
   async dropNodeVectorIndex(
     label: string,
     attribute: string
@@ -1141,6 +1162,7 @@ export default class Graph {
     return this.dropTypedIndex("VECTOR", "NODE", label, attribute);
   }
 
+  /** @deprecated Use `dropTypedIndex("RANGE", "EDGE", label, attribute)` instead. */
   async dropEdgeRangeIndex(
     label: string,
     attribute: string
@@ -1148,6 +1170,7 @@ export default class Graph {
     return this.dropTypedIndex("RANGE", "EDGE", label, attribute);
   }
 
+  /** @deprecated Use `dropTypedIndex("FULLTEXT", "EDGE", label, attribute)` instead. */
   async dropEdgeFulltextIndex(
     label: string,
     attribute: string
@@ -1155,6 +1178,7 @@ export default class Graph {
     return this.dropTypedIndex("FULLTEXT", "EDGE", label, attribute);
   }
 
+  /** @deprecated Use `dropTypedIndex("VECTOR", "EDGE", label, attribute)` instead. */
   async dropEdgeVectorIndex(
     label: string,
     attribute: string
