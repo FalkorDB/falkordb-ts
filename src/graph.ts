@@ -217,6 +217,7 @@ export default class Graph {
     return this.#exactIntegers || this.#useSchemaHash;
   }
 
+  /** Runs a Cypher query against the graph and returns parsed results. */
   async query<T>(query: RedisArgument, options?: QueryOptions) {
     const [reply, check] = await this.#withSchemaVersion(async (version) => {
       const check = this.#schemaCheck(version, options);
@@ -234,6 +235,7 @@ export default class Graph {
     return this.#parseReply<T>(reply, check);
   }
 
+  /** Runs a read-only Cypher query, routed to a replica when available. */
   async roQuery<T>(query: RedisArgument, options?: QueryOptions) {
     // Reads may be served by any node until one of them, or the master the
     // names come from, rejects the schema version
@@ -381,6 +383,7 @@ export default class Graph {
     }
   }
 
+  /** Deletes the graph and clears its cached metadata. */
   async delete() {
     const reply = await this.#client.delete(this.#name);
     // The instance is reused by `selectGraph`, and a graph recreated under the
@@ -422,10 +425,12 @@ export default class Graph {
     return new ExecutionPlan(await this.#client.profile(this.#name, query, options));
   }
 
+	/** Returns the graph's memory usage breakdown (`GRAPH.MEMORY USAGE`). */
 	async memoryUsage(options?: MemoryUsageOptions) {
 		return this.#client.memoryUsage(this.#name, options)
 	}
 
+	/** Returns the graph's slow log entries (`GRAPH.SLOWLOG`). */
 	async slowLog() {
 		return this.#client.slowLog(
 			this.#name,
@@ -527,6 +532,7 @@ export default class Graph {
     );
   }
 
+  /** Drops a constraint (`GRAPH.CONSTRAINT DROP`). */
   async constraintDrop(
     constraintType: ConstraintType,
     entityType: EntityType,
@@ -1006,6 +1012,7 @@ export default class Graph {
     return parsed;
   }
 
+  /** Creates an index of the given type (RANGE, FULLTEXT or VECTOR) via Cypher. */
   async createTypedIndex(
     idxType: string,
     entityType: "NODE" | "EDGE",
@@ -1101,6 +1108,7 @@ export default class Graph {
     );
   }
 
+  /** Drops an index of the given type (RANGE, FULLTEXT or VECTOR) via Cypher. */
   async dropTypedIndex(
     idxType: string,
     entityType: "NODE" | "EDGE",
