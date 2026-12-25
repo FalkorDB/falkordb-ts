@@ -80,3 +80,13 @@ early, on the others, so every leg runs all of it. Read the server through `test
 `tests/serverVersion.spec.ts` checks that the server under test does what these say: it asks the
 server whether it answers `SCHEMA_HASH`, and `tests/globalSetup.ts` records in
 `FALKORDB_SCHEMA_VERSION` how it versions a schema (`hash` on 4.x, `counter` on 6.x).
+
+### Flaky tests
+
+A test that sometimes fails counts as failing: find the cause and fix it. Jest does not retry failed
+tests here, and `npm run lint` rejects `jest.retryTimes` and skipped or focused tests. To check a fix,
+repeat the test:
+
+```bash
+for i in {1..50}; do npx jest --forceExit <file> -t '<name>' || break; done
+```

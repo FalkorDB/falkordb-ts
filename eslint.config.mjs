@@ -26,5 +26,26 @@ export default [
         }
       ]
     },
-  }
+  },
+  {
+    // No flaky, skipped or focused tests: see .github/copilot-instructions.md
+    files: ["tests/**/*.ts"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "MemberExpression[property.name='retryTimes']",
+          message: "A test that passes only on retry is flaky. Fix its cause instead.",
+        },
+        {
+          selector: "MemberExpression[property.name=/^(skip|only|todo|failing)$/]:matches([object.name=/^(it|test|describe)$/], [object.object.name=/^(it|test|describe)$/])",
+          message: "Do not skip, focus or park tests.",
+        },
+        {
+          selector: "CallExpression[callee.name=/^(xit|xtest|xdescribe|fit|fdescribe)$/]",
+          message: "Do not skip or focus tests.",
+        },
+      ],
+    },
+  },
 ];
