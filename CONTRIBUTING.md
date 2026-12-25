@@ -85,8 +85,10 @@ server whether it answers `SCHEMA_HASH`, and `tests/globalSetup.ts` records in
 
 A test that sometimes fails counts as failing: find the cause and fix it. Jest does not retry failed
 tests here, and `npm run lint` rejects `jest.retryTimes` and skipped or focused tests. To check a fix,
-repeat the test:
+repeat the test on the server from [Against one server](#against-one-server). Without the address the
+tests use port 6379, and some of them delete the graph named `graph`:
 
 ```bash
+export FALKORDB_HOST=127.0.0.1 FALKORDB_PORT=16379
 for i in {1..50}; do npx jest --forceExit <file> -t '<name>' || break; done
 ```

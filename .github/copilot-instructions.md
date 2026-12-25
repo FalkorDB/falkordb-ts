@@ -18,7 +18,9 @@ How to run the tests, on which servers, and how to write a test that depends on 
   passes when the job is run again. Find the root cause and fix it, whether the bug is in the test
   or in the client. Never "fix" it by deleting it, loosening its assertions, adding sleeps or
   raising timeouts.
-- Reproduce it first, by running it repeatedly:
+- Reproduce it first, by running it repeatedly on a test server of your own (`CONTRIBUTING.md`,
+  "Against one server"), never on the default port 6379: some tests delete the graph named `graph`.
+  `export FALKORDB_HOST=127.0.0.1 FALKORDB_PORT=16379`, then
   `for i in {1..50}; do npx jest --forceExit <file> -t '<name>' || break; done`.
   Run it the same way after the fix. If it cannot be fixed in the pull request, stop and ask the
   user; do not park it.

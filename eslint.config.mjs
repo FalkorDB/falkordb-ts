@@ -42,7 +42,7 @@ export default [
           message: "Do not skip, focus or park tests.",
         },
         {
-          selector: "CallExpression[callee.name=/^(xit|xtest|xdescribe|fit|fdescribe)$/]",
+          selector: ":matches(CallExpression[callee.name=/^(xit|xtest|xdescribe|fit|fdescribe)$/], MemberExpression[object.name=/^(xit|xtest|xdescribe|fit|fdescribe)$/])",
           message: "Do not skip or focus tests.",
         },
       ],
