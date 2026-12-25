@@ -22,6 +22,7 @@ How to run the tests, on which servers, and how to write a test that depends on 
   "Against one server"), never on the default port 6379: some tests delete the graph named `graph`.
   `export FALKORDB_HOST=127.0.0.1 FALKORDB_PORT=16379`, then
   `for i in {1..50}; do npx jest --forceExit <file> -t '<name>' || break; done`.
+  The cluster and sentinel suites ignore this address and need the servers from "Against every stack".
   Run it the same way after the fix. If it cannot be fixed in the pull request, stop and ask the
   user; do not park it.
 - Common causes here:

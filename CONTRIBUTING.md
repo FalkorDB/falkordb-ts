@@ -92,3 +92,6 @@ tests use port 6379, and some of them delete the graph named `graph`:
 export FALKORDB_HOST=127.0.0.1 FALKORDB_PORT=16379
 for i in {1..50}; do npx jest --forceExit <file> -t '<name>' || break; done
 ```
+
+The cluster and sentinel suites ignore this address. Repeat them on the servers from
+[Against every stack](#against-every-stack).
