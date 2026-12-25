@@ -212,11 +212,11 @@ jobs:
       run: |
         docker ps -a
         docker logs sentinel-1
-        docker exec sentinel-1 redis-cli -p 26379 ping || { echo "FalkorDB replication instance is not running"; exit 1; }
+        scripts/wait-for-server.sh sentinel-1 26379
         docker logs sentinel-2
-        docker exec sentinel-2 redis-cli -p 26380 ping || { echo "FalkorDB replication instance is not running"; exit 1; }
+        scripts/wait-for-server.sh sentinel-2 26380
         docker logs sentinel-3
-        docker exec sentinel-3 redis-cli -p 26381 ping || { echo "FalkorDB replication instance is not running"; exit 1; }
+        scripts/wait-for-server.sh sentinel-3 26381
 
     - name: Run docker-compose for FalkorDB cluster instance
       uses: hoverkraft-tech/compose-action@a4b672ca720989a20a43ebbca654fda8a6aed0c7 # v3.2.4
@@ -229,7 +229,7 @@ jobs:
         for i in {0..5};do
           port=$((17000 + $i))
           docker logs node$i
-          docker exec node$i redis-cli -p $port ping || { echo "FalkorDB cluster instance is not running"; exit 1; }
+          scripts/wait-for-server.sh "node$i" "$port"
         done
     
     - name: Add entries to the host file to correctly resolve service names

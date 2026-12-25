@@ -3,6 +3,7 @@ import FalkorDB from '../src/falkordb';
 import Graph from '../src/graph';
 import { Single } from '../src/clients/single';
 import { client } from './dbConnection';
+import { waitForIndexes } from './waitForIndexes';
 import { answersSchemaHash, hashesSchemaVersion, serverModuleVersion } from './serverVersion';
 import type { QueryReply } from '../src/types';
 
@@ -250,6 +251,7 @@ describe('SCHEMA_HASH against the server', () => {
         const graph = select(db, graphName('procedure'));
         await graph.query("CREATE (:Movie {title: 'Heat'})");
         await graph.createNodeFulltextIndex('Movie', 'title');
+        await waitForIndexes(graph);
 
         const { fetches } = spy();
         const reply = await graph.callProcedure<{ node: Row['n'] }>(
