@@ -8,7 +8,11 @@ import { answersSchemaHash, hashesSchemaVersion, serverModuleVersion } from './s
 import type { QueryReply } from '../src/types';
 
 // The queries the client fetches a graph's names with on older servers
-const METADATA_QUERIES = ['CALL db.labels()', 'CALL db.relationshipTypes()', 'CALL db.propertyKeys()'];
+const METADATA_QUERIES = [
+    'CALL db.labels() YIELD label RETURN collect(label)',
+    'CALL db.relationshipTypes() YIELD relationshipType RETURN collect(relationshipType)',
+    'CALL db.propertyKeys() YIELD propertyKey RETURN collect(propertyKey)',
+];
 
 type Row = { n: { labels: string[]; properties: Record<string, unknown> } };
 

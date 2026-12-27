@@ -5,6 +5,7 @@ import * as QUERY from '../src/commands/QUERY';
 import * as RO_QUERY from '../src/commands/RO_QUERY';
 import { parseSchemaElement } from '../src/commands/QUERY';
 import { SchemaVersionMismatchError } from '../src/errors';
+import { metadataReply } from './metadataReply';
 import type { GraphEdge, GraphMetadata, QueryOptions } from '../src/types';
 
 // The example hash in FalkorDB/FalkorDB#3846, beyond Number.MAX_SAFE_INTEGER
@@ -179,9 +180,9 @@ describe('SCHEMA_HASH', () => {
             ) => {
                 if (query.startsWith('CALL db.')) {
                     state.fetches++;
-                    const key = query === 'CALL db.labels()' ? 'labels'
-                        : query === 'CALL db.propertyKeys()' ? 'propertyKeys' : 'relationshipTypes';
-                    return { data: state.schema[key].map((name) => [name]) };
+                    const key = query.startsWith('CALL db.labels() ') ? 'labels'
+                        : query.startsWith('CALL db.propertyKeys() ') ? 'propertyKeys' : 'relationshipTypes';
+                    return metadataReply(...state.schema[key]);
                 }
                 const args = command === 'GRAPH.QUERY'
                     ? QUERY.transformArguments('g', query, options, true, version, hash)
