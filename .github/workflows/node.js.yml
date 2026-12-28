@@ -152,7 +152,10 @@ jobs:
       fail-fast: false
       matrix:
         server: ${{ fromJSON(needs.falkordb-servers.outputs.servers) }}
-        node-version: [20.x, 22.x]
+        # A pull request tests Node.js 22 (package.json's "engines" minimum)
+        # only; pushes, tags, releases, the daily run and manual runs test 20
+        # and 22. `build result` checks whichever legs ran.
+        node-version: ${{ fromJSON(github.event_name == 'pull_request' && '["22.x"]' || '["20.x", "22.x"]') }}
 
     env:
       # The FalkorDB image tag under test, read by the docker/*-compose.yml files
