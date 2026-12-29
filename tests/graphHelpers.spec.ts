@@ -1,5 +1,6 @@
 import { jest, describe, it, beforeAll, afterAll, afterEach, expect } from '@jest/globals';
 import { client } from './dbConnection';
+import { waitForIndexes } from './waitForIndexes';
 import FalkorDB from '../src/falkordb';
 import Graph, { ConstraintType, EntityType } from '../src/graph';
 import type { Client } from '../src/clients/client';
@@ -85,6 +86,7 @@ describe('Graph helpers', () => {
             const graph = selectGraph('proc');
             await graph.query(`CREATE (:Movie {title: 'The Jungle Book'}), (:Movie {title: 'Heat'})`);
             await graph.createNodeFulltextIndex('Movie', 'title');
+            await waitForIndexes(graph);
 
             // Quotes in an argument need no escaping
             const reply = await graph.callProcedure<{ node: { properties: { title: string } } }>(

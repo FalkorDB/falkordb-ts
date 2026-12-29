@@ -709,34 +709,37 @@ export default class Graph {
     // names a lagging replica does not have yet. With a version, the master
     // rejects the fetch unless its schema is the one the reply was checked
     // against, e.g. one a replica served from a graph since recreated.
-    const [labels, relationshipTypes, propertyKeys] = await Promise.all([
-      this.#client.roQuery(this.#name, "CALL db.labels()", undefined, false, version, true),
+    const [labels, relationshipTypes, propertyKeys]: QueryReply[] = await Promise.all([
       this.#client.roQuery(
         this.#name,
-        "CALL db.relationshipTypes()",
+        "CALL db.labels() YIELD label RETURN collect(label)",
         undefined,
-        false,
+        true,
         version,
         true
       ),
       this.#client.roQuery(
         this.#name,
-        "CALL db.propertyKeys()",
+        "CALL db.relationshipTypes() YIELD relationshipType RETURN collect(relationshipType)",
         undefined,
-        false,
+        true,
+        version,
+        true
+      ),
+      this.#client.roQuery(
+        this.#name,
+        "CALL db.propertyKeys() YIELD propertyKey RETURN collect(propertyKey)",
+        undefined,
+        true,
         version,
         true
       ),
     ]);
 
     const metadata = {
-      labels: this.#cleanMetadataArray(labels.data as Array<[string]>),
-      relationshipTypes: this.#cleanMetadataArray(
-        relationshipTypes.data as Array<[string]>
-      ),
-      propertyKeys: this.#cleanMetadataArray(
-        propertyKeys.data as Array<[string]>
-      ),
+      labels: this.#readMetadata(labels, "labels"),
+      relationshipTypes: this.#readMetadata(relationshipTypes, "relationshipTypes"),
+      propertyKeys: this.#readMetadata(propertyKeys, "propertyKeys"),
     };
 
     // The caller's reply predates any reset, so it still gets these names,
@@ -747,8 +750,30 @@ export default class Graph {
     return metadata;
   }
 
-  #cleanMetadataArray(arr: Array<[string]>): Array<string> {
-    return arr.map(([value]) => value);
+  #readMetadata(reply: QueryReply, key: keyof GraphMetadata): Array<string> {
+    const row = reply.data?.[0];
+    const cell = Array.isArray(row) && row.length === 1 ? row[0] : undefined;
+    if (
+      reply.data?.length !== 1 ||
+      !Array.isArray(cell) ||
+      cell.length !== 2 ||
+      cell[0] !== GraphValueTypes.ARRAY ||
+      !Array.isArray(cell[1])
+    ) {
+      throw new Error(`Invalid ${key} metadata reply`);
+    }
+
+    return cell[1].map((entry) => {
+      if (
+        !Array.isArray(entry) ||
+        entry.length !== 2 ||
+        entry[0] !== GraphValueTypes.STRING ||
+        typeof entry[1] !== "string"
+      ) {
+        throw new Error(`Invalid ${key} metadata reply`);
+      }
+      return entry[1];
+    });
   }
 
   #getMetadata<T extends keyof GraphMetadata>(

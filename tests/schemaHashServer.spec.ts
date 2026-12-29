@@ -3,11 +3,16 @@ import FalkorDB from '../src/falkordb';
 import Graph from '../src/graph';
 import { Single } from '../src/clients/single';
 import { client } from './dbConnection';
+import { waitForIndexes } from './waitForIndexes';
 import { answersSchemaHash, hashesSchemaVersion, serverModuleVersion } from './serverVersion';
 import type { QueryReply } from '../src/types';
 
 // The queries the client fetches a graph's names with on older servers
-const METADATA_QUERIES = ['CALL db.labels()', 'CALL db.relationshipTypes()', 'CALL db.propertyKeys()'];
+const METADATA_QUERIES = [
+    'CALL db.labels() YIELD label RETURN collect(label)',
+    'CALL db.relationshipTypes() YIELD relationshipType RETURN collect(relationshipType)',
+    'CALL db.propertyKeys() YIELD propertyKey RETURN collect(propertyKey)',
+];
 
 type Row = { n: { labels: string[]; properties: Record<string, unknown> } };
 
@@ -250,6 +255,7 @@ describe('SCHEMA_HASH against the server', () => {
         const graph = select(db, graphName('procedure'));
         await graph.query("CREATE (:Movie {title: 'Heat'})");
         await graph.createNodeFulltextIndex('Movie', 'title');
+        await waitForIndexes(graph);
 
         const { fetches } = spy();
         const reply = await graph.callProcedure<{ node: Row['n'] }>(
