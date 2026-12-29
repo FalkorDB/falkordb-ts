@@ -3,7 +3,8 @@
 ## Running the tests
 
 The tests need a FalkorDB server. The suites for clusters and sentinels need the Docker Compose
-stacks in `docker/`, while the others run against any single server.
+stacks in `docker/`, while the others run against any single server. Use dedicated test servers:
+some tests temporarily change the server-wide `RESULTSET_SIZE` setting and restore it afterward.
 
 ### Against one server
 

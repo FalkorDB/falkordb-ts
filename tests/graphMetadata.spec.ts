@@ -2,6 +2,7 @@ import { describe, it, expect } from '@jest/globals';
 import Graph from '../src/graph';
 import { Client } from '../src/clients/client';
 import { SchemaVersionMismatchError } from '../src/errors';
+import { metadataReply } from './metadataReply';
 
 // A reply to `RETURN n` holding one node with label id 0
 const nodeReply = {
@@ -11,6 +12,21 @@ const nodeReply = {
 };
 
 describe('Graph metadata cache', () => {
+    it.each([
+        { data: [] },
+        { data: [[[2, 'not a list']]] },
+        { data: [[[6, [[3, 42]]]]] },
+    ])('rejects malformed metadata replies', async (invalid) => {
+        const client = {
+            query: async () => nodeReply,
+            roQuery: async (_graph: string, query: string) =>
+                query.startsWith('CALL db.labels() ') ? invalid : metadataReply(),
+        } as unknown as Client;
+
+        await expect(new Graph(client, 'graph').query('MATCH (n) RETURN n'))
+            .rejects.toThrow('Invalid labels metadata reply');
+    });
+
     it('should not cache metadata fetched while the graph was being deleted', async () => {
         let labels = 'Old';
         let releaseFetch!: () => void;
@@ -22,13 +38,13 @@ describe('Graph metadata cache', () => {
         const client = {
             query: async () => nodeReply,
             roQuery: async (_graph: string, query: string) => {
-                if (query !== 'CALL db.labels()') return { data: [] };
+                if (!query.startsWith('CALL db.labels() ')) return metadataReply();
                 const name = labels;
                 if (holdFetch) {
                     fetchStarted();
                     await fetchHeld;
                 }
-                return { data: [[name]] };
+                return metadataReply(name);
             },
             delete: async () => 'OK',
         } as unknown as Client;
@@ -73,11 +89,11 @@ describe('Graph metadata cache', () => {
             const client = {
                 query: (_g: string, _q: string, _o: unknown, _c: boolean, version?: number) => run(version),
                 roQuery: async (_g: string, query: string, _o: unknown, _c: boolean, version?: number) => {
-                    if (query === 'CALL db.labels()') {
+                    if (query.startsWith('CALL db.labels() ')) {
                         state.labelFetches++;
-                        return { data: [[state.labels]] };
+                        return metadataReply(state.labels);
                     }
-                    if (query.startsWith('CALL db.')) return { data: [] };
+                    if (query.startsWith('CALL db.')) return metadataReply();
                     return run(version);
                 },
                 delete: async () => 'OK',
@@ -169,8 +185,8 @@ describe('Graph metadata cache', () => {
         const client = {
             query: async () => nodeReply,
             roQuery: async (_g: string, query: string, _o: unknown, _c: boolean, _v?: number, primary?: boolean) => {
-                if (query === 'CALL db.labels()') return { data: primary ? [['NewLabel']] : [] };
-                return { data: [] };
+                if (query.startsWith('CALL db.labels() ')) return metadataReply(...(primary ? ['NewLabel'] : []));
+                return metadataReply();
             },
         } as unknown as Client;
         const graph = new Graph(client, 'graph');
@@ -198,8 +214,8 @@ describe('Graph metadata cache', () => {
                     if (version !== undefined && version !== node.version) {
                         throw new SchemaVersionMismatchError(node.version);
                     }
-                    if (query === 'CALL db.labels()') return { data: [[node.label]] };
-                    if (query.startsWith('CALL db.')) return { data: [] };
+                    if (query.startsWith('CALL db.labels() ')) return metadataReply(node.label);
+                    if (query.startsWith('CALL db.')) return metadataReply();
                     reads.push({ node: name, version });
                     return {
                         headers: [[1, 'n']],
@@ -315,7 +331,7 @@ describe('Graph metadata cache', () => {
         const client = {
             query: async () => nodeReply,
             roQuery: async (_g: string, query: string) =>
-                ({ data: query === 'CALL db.labels()' ? [[label]] : [] }),
+                query.startsWith('CALL db.labels() ') ? metadataReply(label) : metadataReply(),
             copy: async () => 'OK',
         } as unknown as Client;
         const dest = new Graph(client, 'dest');
